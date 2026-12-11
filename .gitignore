@@ -16,6 +16,7 @@ referencia/
 perfil_arbeitsagentur/
 /*.pdf
 /*.jpg
+/*.jpeg
 /*.png
 
 # ── Documentos personales ─────────────────────────
@@ -47,3 +48,8 @@ __pycache__/
 
 # ── Sistema ───────────────────────────────────────
 desktop.ini
+# Estado de sesión (datos de búsqueda personales)
+inicio_sesion.md
+
+# ── Power BI (datos personales) ─────────────────────
+powerbi/

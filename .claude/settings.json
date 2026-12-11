@@ -27,6 +27,10 @@
       "Edit(/CLAUDE.md)",
       "Edit(/contexto/**)",
       "Edit(/.claude/**)",
+	  
+      "Edit(~/.claude/projects/*/memory/anrede-herr-frau-siempre.md)",
+      "Bash(*anrede-herr-frau-siempre*)",
+      "PowerShell(*anrede-herr-frau-siempre*)",
 
       "mcp__claude_ai_Gmail__trash_message",
       "mcp__claude_ai_Gmail__trash_thread",
@@ -47,6 +51,21 @@
         "matcher": "mcp__claude_ai_Gmail__download_gmail_attachment",
         "hooks": [
           { "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/solo_pdf.py\"" }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          { "type": "command", "command": "cat \"$CLAUDE_PROJECT_DIR/inicio_sesion.md\"" }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          { "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/exportar_uso_interactivo.py\" --hook", "timeout": 60 }
         ]
       }
     ]

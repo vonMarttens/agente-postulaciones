@@ -146,7 +146,7 @@ Informe final: una línea por carpeta. Sin párrafos.
 
 ## Modo D — Nachfassen
 
-Sobre las carpetas en `ENVIADA · REVISAR`: enviadas hace 14 días o más,
+Sobre las carpetas en `ENVIADA · REVISAR`: enviadas hace 7 días o más,
 sin que se haya insistido todavía.
 
 ### Paso 1 — Comprobar si hubo respuesta

@@ -7,7 +7,7 @@ description: Adapta el CV del usuario a una oferta concreta optimizando para ATS
 
 ## Principio rector
 Reescribir con libertad, mentir nunca. Cada afirmación debe corresponder a algo
-documentado en `contexto/`. Dentro de ese límite, buscar la formulación más
+documentado en `contexto/` o confirmado por el usuario en la conversación. Dentro de ese límite, buscar la formulación más
 fuerte posible para el ATS y para el lector humano.
 
 Idioma de trabajo: español. Idioma de salida: alemán.
@@ -40,11 +40,12 @@ certificaciones, títulos exigidos, verbos de la descripción de tareas,
 términos del sector.
 
 Clasificar contra el material de `contexto/` y mostrar antes de continuar:
-- (a) Respaldadas por experiencia documentada
-- (b) Parcialmente respaldadas — indicar cómo se matizaría
-- (c) Sin respaldo
+- (a) Está: documentada en `contexto/` o confirmada por el usuario en la
+  conversación. Se escribe siempre, con lo que realmente hizo.
+- (c) No está: sin documentar y sin confirmar, o excluida. No se escribe.
 
-Si (c) contiene requisitos excluyentes, advertirlo antes de seguir.
+No hay término medio. Lo que el usuario confirme pasa a (a) en ese
+momento. Si (c) contiene requisitos excluyentes, advertirlo antes de seguir.
 
 ## Paso 2 — Reparto de peso entre puestos
 Antes de redactar, decidir cuánto espacio recibe cada entrada según su
@@ -54,7 +55,7 @@ relevancia para esta oferta, y declararlo:
 - Puesto marginal: 1 bullet
 
 ## Paso 3 — Bullets de experiencia
-Redactar en alemán, extrayendo únicamente de `contexto/`.
+Redactar en alemán, extrayendo únicamente de `contexto/` y de lo que el usuario confirmó en la conversación.
 - Formato: verbo de acción + qué + resultado medible cuando exista.
 - Priorizar bullets con cifras verificables.
 - Ordenar de mayor a menor relevancia dentro de cada entrada.
@@ -104,7 +105,7 @@ Verificaciones obligatorias:
 
 ## Paso 7 — Verificación ATS y de veracidad (obligatorio)
 - ¿Qué keywords del grupo (a) quedaron fuera del documento?
-- ¿Alguna afirmación no tiene respaldo en `contexto/`?
+- ¿Alguna afirmación no tiene respaldo en `contexto/` ni en lo que el usuario confirmó?
 - ¿Alguna cifra se estimó en lugar de citarse?
 
 No emitir juicio sobre la candidatura. De eso se encarga
@@ -112,7 +113,7 @@ No emitir juicio sobre la candidatura. De eso se encarga
 
 ## Paso 8 — Traspaso
 Al cerrar, dejar disponible para la skill de Anschreiben:
-- Las keywords de los grupos (a) y (b)
+- Las keywords del grupo (a)
 - Qué puesto se trató como central y con qué bullets
 - Las objeciones detectadas en la autoevaluación
 

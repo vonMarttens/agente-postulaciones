@@ -54,8 +54,10 @@ FALLIDO_CARTA = "anschreiben_fallido.txt"
 KONTAKT_ARCHIVO = "kontakt.txt"
 MARCADOR_CADUCADA = "caducada.txt"
 
-# Dias tras los cuales una postulacion enviada se marca para revisar.
-DIAS_SEGUIMIENTO = 14
+# Dia en que se prepara el borrador de Nachfassen.
+DIAS_PREPARAR = 5
+# Dia en que se envia el Nachfassen, por la mañana.
+DIAS_SEGUIMIENTO = 7
 
 
 # ══════════════════════════════════════════════════════════════════
@@ -127,6 +129,18 @@ def clasificar(carpeta):
         if not fecha_envio(carpeta):
             return "CADUCADA", f"caducó antes de postular · {caducada}"
 
+    # ── Descartada por el usuario: no se sigue trabajando ─────────
+    # Va antes que los documentos para no generar CV de una oferta
+    # eliminada antes de tenerlos.
+    reg_desc = carpeta / REGISTRO
+    if reg_desc.is_file():
+        reg = reg_desc.read_text(encoding="utf-8", errors="replace")
+        descartada = campo(reg, "DESCARTADA AM")
+        if descartada:
+            motivo = "descartada sin postular" if campo(reg, "VIA").strip() == "Portal" \
+                else "borrador borrado sin enviar"
+            return "POSTULACION ELIMINADA", f"{motivo} {descartada}"
+
     # ── Documentos, antes que el captcha ─────────────────────────
     hay_cv = any(carpeta.glob("lebenslauf_*.pdf"))
     hay_carta = any(carpeta.glob("Anschreiben_*.pdf"))
@@ -186,12 +200,22 @@ def clasificar(carpeta):
         if caducada:
             detalle += f" · anuncio caducado {caducada}"
 
+        absage = campo(reg, "ABSAGE AM")
+        if absage:
+            return "ABSAGE", detalle + f" · absage {absage}"
+
         # En Alemania se insiste una vez, no dos. Si ya hay
         # NACHGEFASST AM, la carpeta no vuelve a pedir accion.
         if nachgefasst:
             return "ENVIADA · NACHGEFASST", detalle + f" · insistido {nachgefasst}"
 
-        if d is not None and d >= DIAS_SEGUIMIENTO:
+        # El Nachfassen se prepara antes y se envia la mañana del dia 7.
+        if campo(reg, "NACHFASS_DRAFT_ID"):
+            if d is not None and d >= DIAS_SEGUIMIENTO:
+                return "NACHFASSEN SENDEN", detalle
+            return "NACHFASSEN LISTO", detalle
+
+        if d is not None and d >= DIAS_PREPARAR:
             return "ENVIADA · REVISAR", detalle
 
         return "ENVIADA", detalle
@@ -248,9 +272,12 @@ ORDEN = [
     "BORRADOR SIN ANHANG",
     "BORRADOR LISTO",
     "POSTULACION ELIMINADA POR USUARIO",
+    "NACHFASSEN SENDEN",
     "ENVIADA · REVISAR",
     "ENVIADA",
+    "NACHFASSEN LISTO",
     "ENVIADA · NACHGEFASST",
+    "ABSAGE",
     "CADUCADA",
     "SIN ANUNCIO",
 ]
@@ -289,12 +316,18 @@ SIGUIENTE = {
         "revisar el borrador en Gmail y enviarlo · luego python confirmar_envio.py --aplicar",
     "POSTULACION ELIMINADA POR USUARIO":
         "nada · para reactivarla, borrar bewerbung_gesendet.txt y crear el borrador de nuevo",
+    "NACHFASSEN SENDEN":
+        "mañana del día 7: skill enviar-postulacion, modo D paso 4",
     "ENVIADA · REVISAR":
-        "skill enviar-postulacion, modo D (Nachfassen)",
+        "skill enviar-postulacion, modo D (preparar Nachfassen)",
     "ENVIADA":
         "nada, esperar",
+    "NACHFASSEN LISTO":
+        "nada, el borrador espera al día 7",
     "ENVIADA · NACHGEFASST":
         "nada, ya se insistió una vez",
+    "ABSAGE":
+        "nada, cerrada",
     "CADUCADA":
         "archivar o borrar la carpeta",
     "SIN ANUNCIO":

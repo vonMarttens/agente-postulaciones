@@ -9,7 +9,8 @@ description: Redacta el Anschreiben en alemán para una oferta concreta y compil
 La carta no repite el CV: le da contexto. El CV dice qué hizo el usuario;
 la carta cuenta una o dos veces cómo lo hizo y por qué importa aquí.
 
-Todo lo afirmado debe estar documentado en `contexto/`. No se inventa nada.
+Todo lo afirmado debe estar documentado en `contexto/` o confirmado por
+el usuario en la conversación. No se inventa nada.
 
 Idioma de trabajo: español. Idioma de salida: alemán.
 
@@ -116,7 +117,7 @@ que decir, el párrafo se acorta antes que rellenarse.
 - Frases cortas. Voz activa. Sin Substantivierungen innecesarias.
 - Nada de: "Teamplayer", "Hands-on-Mentalität", "Leidenschaft für",
   "belastbar", "dynamisch" — salvo que el anuncio use el término literalmente.
-- Ninguna cifra que no esté en `contexto/`.
+- Ninguna cifra que no esté en `contexto/` o que el usuario no haya dado en la conversación.
 - Respetar las prohibiciones de terminología de `CLAUDE.md`.
 - Las keywords del anuncio se integran en frases con sentido,
   nunca listadas.
@@ -143,7 +144,7 @@ anuncio, saludo con nombre si lo había.
   rehacerla.
 - ¿Podría enviarse a otra empresa cambiando el nombre? Si sí, falta
   concreción en Motivation.
-- ¿Alguna afirmación carece de respaldo en `anekdoten.md`?
+- ¿Alguna afirmación carece de respaldo en `contexto/`, en `anekdoten.md` o en lo que el usuario confirmó?
 
 No emitir veredicto sobre la candidatura.
 

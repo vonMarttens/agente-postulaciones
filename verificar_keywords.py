@@ -4,40 +4,42 @@ Comprueba que las keywords de una oferta aparecen literalmente en el texto
 del CV o del Anschreiben compilado, tal como lo lee un ATS (texto extraido
 del PDF).
 
-Lee `keywords.txt` de la carpeta, con tres grupos:
+Lee `keywords.txt` de la carpeta, con dos grupos:
 
-    [a]
-    !Controlling|Controller
+    [a]                      esta: documentada en contexto/ o confirmada
+    !Controlling|Controller  por el Usuario. Se escribe siempre.
     Abweichungsanalyse
-    [b]
-    Management-Reporting
-    [c]
-    Power BI
+    [c]                      no esta: sin documentar ni confirmar, o
+    SQL                      excluida. No se escribe.
+
+Un [b] de un keywords.txt antiguo se lee como [a]: estaba documentado.
 
 Una linea es una keyword. `|` separa formas alternativas: basta con una.
 `!` marca el termino del titulo del puesto: exactamente una linea, en [a]
-si esta respaldado, en [b] si es parcial (se escribe matizado), en [c] si no.
+si esta, en [c] si no esta.
 La comparacion ignora mayusculas y deja el final abierto ("Forecast"
 cubre "Forecasts"). Las siglas de hasta 4 letras exigen inicio de palabra
 ("SEA" no cuenta dentro de "Research"); las palabras largas cuentan dentro
 de un compuesto ("Handel" en "Einzelhandel").
 
-La cobertura se mide contra todo lo que pide el anuncio: [a] + [b] + [c].
+La cobertura se mide contra todo lo que pide el anuncio: [a] + [c].
 [c] cuenta siempre como ausente, porque no se puede escribir. Asi el
 porcentaje no sube al mover keywords a [c].
 
 Resultado para el CV (por defecto):
 - Falta una de [a]          -> FALTA, codigo de salida 1
-- Falta una de [b]          -> AVISO
 - Aparece una de [c]        -> REVISAR (posible afirmacion sin respaldo), codigo 1
 - Sin linea `!`             -> FALTA, codigo 1
 - Titulo en [c] o cobertura
   del anuncio < UMBRAL      -> RIESGO ATS (no se arregla redactando), codigo 2
+- Bullet de Berufserfahrung
+  fuera del Telegrammstil   -> BULLET (LARGO, ETIQUETA, CADENA, NEBENSATZ, ICH), codigo 1
+- Mas de 15 Faehigkeiten    -> SKILL, codigo 1
 
 Resultado para la carta (--carta): una pagina no cubre todo el CV.
 - Falta el termino del titulo          -> FALTA, codigo 1
 - Menos de la mitad de [a] en la carta -> FALTA, codigo 1
-- Resto de [a] y [b] ausentes          -> AVISO
+- Resto de [a] ausentes                -> AVISO
 - Aparece una de [c]                   -> REVISAR, codigo 1
 
 Uso:
@@ -75,7 +77,7 @@ texto = "\n".join(p.extract_text() or "" for p in PdfReader(pdfs[0]).pages)
 texto = re.sub(r"-\s*\n\s*", "-", texto)
 texto = re.sub(r"\s+", " ", texto).lower()
 
-grupos = {"a": [], "b": [], "c": []}
+grupos = {"a": [], "c": []}
 titulos = []  # (grupo, keyword) de las lineas marcadas con !
 grupo = None
 for linea in archivo_kw.read_text(encoding="utf-8").splitlines():
@@ -85,6 +87,8 @@ for linea in archivo_kw.read_text(encoding="utf-8").splitlines():
     m = re.fullmatch(r"\[([abc])\]", linea.lower())
     if m:
         grupo = m.group(1)
+        if grupo == "b":
+            grupo = "a"  # [b] de keywords.txt antiguos: estaba documentado
     elif grupo:
         if linea.startswith("!"):
             linea = linea[1:].strip()
@@ -111,20 +115,18 @@ def aparece(kw):
 
 
 faltan_a = [k for k in grupos["a"] if not aparece(k)]
-faltan_b = [k for k in grupos["b"] if not aparece(k)]
 presentes_c = [k for k in grupos["c"] if aparece(k)]
 
 def pct(n, total):
     return round(100 * n / total) if total else 100
 
 
-n_a, n_b, n_c = len(grupos["a"]), len(grupos["b"]), len(grupos["c"])
+n_a, n_c = len(grupos["a"]), len(grupos["c"])
 en_a = n_a - len(faltan_a)
-en_b = n_b - len(faltan_b)
-cobertura = pct(en_a + en_b, n_a + n_b + n_c)
+cobertura = pct(en_a, n_a + n_c)
 print(pdfs[0].name)
-print(f"ATS: {cobertura} % del anuncio ({en_a + en_b}/{n_a + n_b + n_c})  "
-      f"[a] {en_a}/{n_a} · [b] {en_b}/{n_b} · [c] sin respaldo {n_c}")
+print(f"ATS: {cobertura} % del anuncio ({en_a}/{n_a + n_c})  "
+      f"[a] {en_a}/{n_a} · [c] sin respaldo {n_c}")
 
 error = bool(presentes_c)
 titulo = None
@@ -153,10 +155,47 @@ else:
     for k in faltan_a:
         print(f"FALTA   [a] {k}")
     error = error or bool(faltan_a)
-for k in faltan_b:
-    print(f"AVISO   [b] {k}")
 for k in presentes_c:
     print(f"REVISAR [c] {k}  (sin respaldo y aparece en el documento)")
+
+# Bullets de Berufserfahrung: Telegrammstil (referencia/estilo_aleman.md)
+if not carta:
+    typs = sorted(carpeta.glob("lebenslauf_*.typ"))
+    fuente = typs[0].read_text(encoding="utf-8") if typs else ""
+    m = re.search(r'#section\("(?:Berufserfahrung|Professional Experience)"\)(.*?)#section\(',
+                  fuente, re.S)
+    bullets = []
+    for linea in (m.group(1) if m else "").splitlines():
+        s = linea.strip().rstrip(",")
+        if s.startswith("[") and s.endswith("]"):
+            bullets.append(s[1:-1].replace("~", " "))
+    reglas = [
+        ("LARGO", lambda b: len(b.split()) > 22),
+        ("ETIQUETA", lambda b: re.match(r"(\S+\s+){0,4}\S+:", b)),
+        ("CADENA", lambda b: b.count(":") + b.count(";") >= 2),
+        ("NEBENSATZ", lambda b: re.search(
+            r"\b(weil|dass|nachdem|wobei)\b|,\s(die|der|das|wie)\s", b)),
+        ("ICH", lambda b: re.search(r"\b(ich|mein|meine|meinen)\b", b, re.I)),
+    ]
+    for b in bullets:
+        for nombre, regla in reglas:
+            if regla(b):
+                print(f"BULLET  {nombre:<9} {b[:60]}")
+                error = True
+    if bullets:
+        palabras = sorted(len(b.split()) for b in bullets)
+        mediana = palabras[len(palabras) // 2]
+        cortos = sum(p <= 13 for p in palabras)
+        print(f"Bullets: {len(bullets)} · mediana {mediana} palabras · "
+              f"{cortos} en una línea (<= 13)")
+        if mediana > 14:
+            print("AVISO   mediana de los bullets por encima de 14 palabras")
+
+    # Faehigkeiten: cuadricula de 3 x 5
+    n_skills = len(re.findall(r'skill\("', fuente))
+    if n_skills > 15:
+        print(f"SKILL   {n_skills} entradas (maximo 15)")
+        error = True
 
 riesgo = []
 if not carta:

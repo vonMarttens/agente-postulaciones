@@ -1,0 +1,115 @@
+MODELO DEL INFORME DE POWER BI: medidas DAX y consulta de Power Query
+El archivo .pbix no se publica: sus datos son personales. Aquí está la lógica
+del modelo. Cada bloque va entero en la barra de fórmulas, con el nombre incluido.
+
+Tablas: Uso (logs/uso.jsonl y logs/uso_interactivo.jsonl), Ofertas y
+Postulaciones (CSV exportados del sistema), Resultados (Excel propio) y
+Calendario (tabla de fechas en DAX, relacionada con las cuatro).
+
+==================== MEDIDAS: van en la tabla Medidas ====================
+
+Costo USD = SUM ( Uso[costo_usd] )
+----------------------------------------
+Llamadas = COUNTROWS ( Uso )
+----------------------------------------
+Costo por llamada = DIVIDE ( [Costo USD], [Llamadas] )
+----------------------------------------
+Minutos = DIVIDE ( SUM ( Uso[segundos] ), 60 )
+----------------------------------------
+% caché leída =
+DIVIDE (
+    SUM ( Uso[cache_leida] ),
+    SUM ( Uso[entrada] ) + SUM ( Uso[cache_escrita] ) + SUM ( Uso[cache_leida] )
+)
+----------------------------------------
+Evaluaciones = COUNTROWS ( Ofertas )
+----------------------------------------
+Ofertas evaluadas = CALCULATE ( COUNTROWS ( Ofertas ), Ofertas[es_ultima] = 1 )
+----------------------------------------
+Ofertas POSTULAR = CALCULATE ( [Ofertas evaluadas], Ofertas[veredicto] = "POSTULAR" )
+----------------------------------------
+% POSTULAR = DIVIDE ( [Ofertas POSTULAR], [Ofertas evaluadas] )
+----------------------------------------
+Puntaje medio = CALCULATE ( AVERAGE ( Ofertas[puntaje] ), Ofertas[es_ultima] = 1 )
+----------------------------------------
+Postulaciones enviadas = CALCULATE ( COUNTROWS ( Postulaciones ), Postulaciones[enviada] = 1 )
+----------------------------------------
+Respuestas = COUNTROWS ( Resultados )
+----------------------------------------
+Einladungen = CALCULATE ( [Respuestas], Resultados[Resultado] = "Einladung" )
+----------------------------------------
+Tasa de respuesta = DIVIDE ( [Respuestas], [Postulaciones enviadas] )
+----------------------------------------
+Días hasta respuesta = AVERAGE ( Resultados[Días] )
+----------------------------------------
+Costo acumulado =
+VAR UltimoDia = CALCULATE ( MAX ( Uso[fecha] ), ALL ( Calendario ) )
+VAR DiaDelGrafico = MAX ( Calendario[Date] )
+RETURN
+    IF (
+        DiaDelGrafico <= UltimoDia,
+        CALCULATE ( [Costo USD], Calendario[Date] <= DiaDelGrafico )
+    )
+
+==================== TABLA NUEVA: Modelado > Nueva tabla ====================
+
+Etapas =
+DATATABLE (
+    "Orden", INTEGER,
+    "Etapa", STRING,
+    {
+        { 1, "Ofertas evaluadas" },
+        { 2, "POSTULAR" },
+        { 3, "Enviadas" },
+        { 4, "Respuestas" },
+        { 5, "Einladungen" }
+    }
+)
+
+==================== ÚLTIMA MEDIDA: en la tabla Medidas ====================
+
+Valor etapa =
+SWITCH (
+    SELECTEDVALUE ( Etapas[Orden] ),
+    1, [Ofertas evaluadas],
+    2, [Ofertas POSTULAR],
+    3, [Postulaciones enviadas],
+    4, [Respuestas],
+    5, [Einladungen]
+)
+
+==================== SECCIÓN 9: SESIONES INTERACTIVAS ====================
+
+--- Power Query: consulta "Uso interactivo" (Inicio > Editor avanzado) ---
+
+let
+    Carpeta = "<carpeta del proyecto>\logs\",
+    Origen = Lines.FromBinary(
+        File.Contents(Carpeta & "uso_interactivo.jsonl"), null, null, 65001),
+    Registros = List.Transform(
+        List.Select(Origen, each Text.Trim(_) <> ""), Json.Document),
+    Tabla = Table.FromRecords(Registros),
+    Tipos = Table.TransformColumnTypes(Tabla, {
+        {"cuando", type datetime}, {"segundos", type number},
+        {"costo_usd", type number}, {"turnos", Int64.Type},
+        {"llamadas", Int64.Type}, {"entrada", Int64.Type},
+        {"cache_escrita", Int64.Type}, {"cache_leida", Int64.Type},
+        {"salida", Int64.Type}}),
+    ConFecha = Table.AddColumn(Tipos, "fecha",
+        each DateTime.Date([cuando]), type date),
+    ConSkill = Table.AddColumn(ConFecha, "skill",
+        each "sesión interactiva", type text),
+    ConModo = Table.AddColumn(ConSkill, "modo",
+        each "interactivo", type text)
+in
+    ConModo
+
+--- Medidas: reemplazan a las anteriores o son nuevas ---
+
+Llamadas = CALCULATE ( COUNTROWS ( Uso ), Uso[modo] = "automático" )
+----------------------------------------
+Costo por llamada =
+DIVIDE ( CALCULATE ( [Costo USD], Uso[modo] = "automático" ), [Llamadas] )
+----------------------------------------
+Sesiones interactivas =
+CALCULATE ( DISTINCTCOUNT ( Uso[detalle] ), Uso[modo] = "interactivo" )
