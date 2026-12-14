@@ -4,14 +4,15 @@ token.json
 token*.json
 
 # ── Perfil personal ───────────────────────────────
+# Con "/" solo excluye la raíz: las copias de ejemplo/ sí van al repo.
 /.claude/skills/
 /.claude/agents/
-perfil.json
-CLAUDE.md
-README.md
-Lebenslauf.typ
-Anschreiben.typ
-contexto/
+/perfil.json
+/CLAUDE.md
+/README.md
+/Lebenslauf.typ
+/Anschreiben.typ
+/contexto/
 referencia/
 perfil_arbeitsagentur/
 /*.pdf
