@@ -54,11 +54,13 @@ al clonar. Lo personal no viene y se pone a mano:
    `Lebenslauf.typ`, `Anschreiben.typ` y `contexto/`; las skills y los agentes,
    de `ejemplo/.claude/` a `.claude/`. Después se reemplazan con los datos
    propios.
-3. Crear `inicio_sesion.md` en la raíz, aunque sea vacío: el hook de inicio lo
-   lee al abrir cada sesión.
+3. Crear en la raíz `inicio_sesion.md`, aunque sea vacío (el hook de inicio
+   lo lee al abrir cada sesión), y la carpeta `salidas/`, que ningún script
+   crea. `ofertas/` y `logs/` se crean solas.
 4. Para Gmail, un proyecto propio en Google Cloud y su `credentials.json` (ver
    *Conexión con Gmail*, en el paso 10).
-5. `python cola.py`: si responde, la estructura está en su lugar.
+5. `python cola.py` debe responder «No hay postulaciones en salidas/». Si
+   dice que no existe la carpeta, falta el paso 3.
 
 ---
 
